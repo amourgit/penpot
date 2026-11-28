@@ -1,0 +1,20 @@
+{
+  "name": "egen-penpot-embed",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Client SDK EGEN de Penpot (navigation partagée Core ↔ Penpot), chargé par config.js quand Penpot est embarqué : aucune modification du frontend ClojureScript.",
+  "license": "MPL-2.0",
+  "scripts": {
+    "build": "esbuild src/egen-embed.js --bundle --minify --format=esm --outfile=dist/egen-embed.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@egen-civitas/esm-embed-client": "^0.3.1"
+  },
+  "devDependencies": {
+    "@egen-civitas/esm-embed-protocol": "^0.5.1",
+    "esbuild": "^0.25.0",
+    "vitest": "^3.2.4"
+  }
+}

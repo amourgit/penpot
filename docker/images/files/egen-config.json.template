@@ -1,17 +1,34 @@
 {
   "manifestVersion": 1,
-  "name": "@civitas/esm-penpot-app",
+  "name": "penpot",
   "version": "1.0.0",
   "title": "Penpot",
   "url": "__PENPOT_PUBLIC_URL__",
   "route": "penpot",
   "technology": "other",
-  "navigation": { "mode": "none" },
-  "placement": { "rail": "left", "group": "Conception", "icon": "PenTool" },
-  "capabilities": {},
+  "navigation": {
+    "mode": "hash"
+  },
+  "placement": {
+    "rail": "left",
+    "group": "Conception",
+    "icon": "PenTool"
+  },
+  "capabilities": {
+    "navigation": {}
+  },
   "iframe": {
-    "sandbox": ["allow-downloads", "allow-modals", "allow-popups-to-escape-sandbox"],
-    "allow": ["clipboard-read", "clipboard-write", "fullscreen"]
+    "sandbox": [
+      "allow-downloads",
+      "allow-modals",
+      "allow-pointer-lock",
+      "allow-popups-to-escape-sandbox"
+    ],
+    "allow": [
+      "clipboard-read",
+      "clipboard-write",
+      "fullscreen"
+    ]
   },
   "config": {}
 }

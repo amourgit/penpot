@@ -139,5 +139,5 @@ changements de page demandés par le Core (retour/avance, actualisation, lien pa
 - ajoute à `js/config.js` **une** ligne de chargement (idempotente, retirée si l'opt-in est retiré) ;
 - ne fait rien sans `PENPOT_FRAME_ANCESTORS` : comportement upstream exact.
 
-Tests : `sh`-style `docker/images/files/tests/test-egen-embed.sh` (entrypoint, 18 contrôles) et `npm test` dans
+Tests : `docker/images/files/tests/test-egen-embed.sh` (entrypoint et bloc nginx, 21 contrôles) et `npm test` dans
 `docker/images/files/egen-embed/` (client, 20 tests).

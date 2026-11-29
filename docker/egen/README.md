@@ -131,7 +131,7 @@ toute modification du modèle impose `yarn external:sync` côté Core.
 
 Le frontend ClojureScript n'est **pas modifié**. Le client SDK (`docker/images/files/egen-embed/`, bundle esbuild
 construit dans l'image par `Dockerfile.frontend`) est chargé par `js/config.js` **uniquement dans une iframe** :
-il annonce au Core la page courante (le hash de Penpot, ex. `#/dashboard/projects?team-id=…`) et applique les
+il synchronise la navigation **dans les deux sens par le SDK** (`egen.navigation.bind`, une seule implémentation) : il annonce au Core la page courante (le hash de Penpot, ex. `#/dashboard/projects?team-id=…`) et applique les
 changements de page demandés par le Core (retour/avance, actualisation, lien partagé). Le démarrage du conteneur :
 
 - publie `/egen-host-origins.json` = les origines **exactes** de `PENPOT_FRAME_ANCESTORS` (les entrées avec joker,
@@ -140,4 +140,4 @@ changements de page demandés par le Core (retour/avance, actualisation, lien pa
 - ne fait rien sans `PENPOT_FRAME_ANCESTORS` : comportement upstream exact.
 
 Tests : `docker/images/files/tests/test-egen-embed.sh` (entrypoint et bloc nginx, 21 contrôles) et `npm test` dans
-`docker/images/files/egen-embed/` (client, 20 tests).
+`docker/images/files/egen-embed/` (client, 11 tests).

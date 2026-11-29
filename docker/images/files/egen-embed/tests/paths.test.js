@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { hashToAppPath, safeAppPath } from "../src/paths.js"
+import { hashToAppPath } from "../src/paths.js"
 
 describe("hashToAppPath : hash de Penpot → chemin vu par le Core", () => {
   it("retire le # et garde chemin + requête", () => {
@@ -11,14 +11,5 @@ describe("hashToAppPath : hash de Penpot → chemin vu par le Core", () => {
   })
   it("ajoute la barre initiale manquante", () => {
     expect(hashToAppPath("#dashboard")).toBe("/dashboard")
-  })
-})
-
-describe("safeAppPath : navigation demandée par le Core", () => {
-  it("accepte uniquement les chemins internes", () => {
-    expect(safeAppPath("/dashboard/projects?team-id=1")).toBe("/dashboard/projects?team-id=1")
-  })
-  it.each(["https://evil.example", "//evil.example", "javascript:alert(1)", "/a\\b", "", 1, null, undefined])("refuse %j", (v) => {
-    expect(safeAppPath(v)).toBeNull()
   })
 })

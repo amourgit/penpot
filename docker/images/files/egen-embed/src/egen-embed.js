@@ -1,5 +1,5 @@
 import { connectToEgen } from "@egen-civitas/esm-embed-client"
-import { hashToAppPath, safeAppPath } from "./paths.js"
+import { hashToAppPath } from "./paths.js"
 
 /** Nom de module EGEN (= `name` de /egen-config.json). */
 export const EGEN_MODULE_NAME = "penpot"
@@ -17,8 +17,11 @@ export async function loadHostOrigins(fetchFn = fetch) {
 }
 
 /**
- * Connecte Penpot au Core EGEN : navigation partagée (protocole v2). Sans effet hors iframe ou sans origine publiée.
- * Injectable pour les tests ; retourne une fonction d'arrêt.
+ * Connecte Penpot au Core EGEN : navigation partagée dans les deux sens (protocole v2), par le SDK
+ * (`egen.navigation.bind`). Sans effet hors iframe ou sans origine publiée. Injectable pour les tests ; retourne l'arrêt.
+ *
+ * Penpot route avec le hash (`#/dashboard/projects?team-id=…`) : la page courante est le hash ; ouvrir une page, c'est
+ * changer le hash (Penpot écoute `hashchange`). Le SDK ne laisse passer que des chemins internes et n'écho jamais.
  */
 export async function start({ win = window, connect = connectToEgen, fetchFn = fetch } = {}) {
   const noop = () => undefined
@@ -32,30 +35,20 @@ export async function start({ win = window, connect = connectToEgen, fetchFn = f
     return noop
   }
 
-  let lastPath = null
-  const report = (replace) => {
-    const path = hashToAppPath(win.location.hash)
-    if (path === lastPath && !replace) return
-    lastPath = path
-    const options = { title: win.document.title }
-    if (replace) options.replace = true
-    void egen.navigation.report(path, options).catch(() => undefined)
-  }
-  const onHashChange = () => report(false)
-  win.addEventListener("hashchange", onHashChange)
-  report(true)
-
-  const unsubscribe = egen.navigation.onGoto(({ path }) => {
-    const target = safeAppPath(path)
-    if (target && hashToAppPath(win.location.hash) !== target) {
-      lastPath = target // déjà connu du Core : pas d'écho en retour
-      win.location.hash = target
-    }
+  const stopNavigation = await egen.navigation.bind({
+    current: () => hashToAppPath(win.location.hash),
+    go: (path) => {
+      win.location.hash = path
+    },
+    watch: (notify) => {
+      win.addEventListener("hashchange", notify)
+      return () => win.removeEventListener("hashchange", notify)
+    },
+    title: () => win.document.title,
   })
 
   return () => {
-    win.removeEventListener("hashchange", onHashChange)
-    void Promise.resolve(unsubscribe).then((off) => off(), noop)
+    stopNavigation()
     egen.close()
   }
 }

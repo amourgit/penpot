@@ -1,3 +1,4 @@
+import { bindNavigation } from "@egen-civitas/esm-embed-client"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 let embed
@@ -23,19 +24,23 @@ function fakeWindow(hash = "#/dashboard/projects?team-id=1", inIframe = true) {
 
 function fakeClient({ connected = true, granted = true } = {}) {
   let goto
-  return {
+  const client = {
     connected,
     has: () => granted,
     close: vi.fn(),
     navigation: {
       report: vi.fn(async () => undefined),
+      notFound: vi.fn(async () => undefined),
       onGoto: vi.fn(async (cb) => {
         goto = cb
         return () => undefined
       }),
+      // Le vrai `navigation.bind` du SDK sur un hôte factice : on teste l'adaptateur de Penpot ET la logique du SDK.
+      bind: (adapter) => bindNavigation(client, adapter),
     },
     goto: (path) => goto({ path, seq: 1 }),
   }
+  return client
 }
 
 const origins = (hostOrigins) => async () => ({ ok: true, json: async () => ({ hostOrigins }) })

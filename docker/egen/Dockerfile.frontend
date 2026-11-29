@@ -4,9 +4,11 @@
 #
 #   FROM penpotapp/frontend:<PENPOT_VERSION>  (image officielle, bundle compilé inclus)
 #   + le client SDK EGEN (images/files/egen-embed, bundle esbuild) cuit dans js/egen-embed.js
-#   + les deux fichiers nginx du fork cuits dans l'image :
+#   + les fichiers nginx du fork cuits dans l'image :
 #       docker/images/files/nginx-entrypoint.sh
+#       docker/images/files/nginx.conf.template          (blocs /egen-config.json, /egen-host-origins.json)
 #       docker/images/files/nginx-security-headers.conf.template
+#       docker/images/files/egen-config.json.template
 #     (PENPOT_FRAME_ANCESTORS : embarquement en iframe, opt-in).
 #
 # Contexte de build : le dossier `docker/` (contexte minime, ~360 Ko) —
@@ -36,6 +38,7 @@ FROM penpotapp/frontend:${PENPOT_VERSION}
 
 USER root
 COPY images/files/nginx-entrypoint.sh /entrypoint.sh
+COPY images/files/nginx.conf.template /tmp/nginx.conf.template
 COPY images/files/nginx-security-headers.conf.template /tmp/nginx-security-headers.conf.template
 COPY images/files/egen-config.json.template /tmp/egen-config.json.template
 COPY --from=egen-embed /build/dist/egen-embed.js /var/www/app/js/egen-embed.js

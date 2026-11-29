@@ -189,8 +189,9 @@ fi
 
 # EGEN: integration declaration for the EGEN Core (docs/integration-apps/17 §7 of the Core).
 #
-# Penpot ships no EGEN client script, so the declaration asks for no capability: the Core only embeds it
-# in an iframe (no shared navigation, no live channel with the Shell). It is published at /egen-config.json, rendered at EVERY
+# The declaration asks for the `navigation` capability only (shared navigation, hash mode): the SDK client
+# (egen-embed/, loaded by js/config.js, see below) reports Penpot's route to the Shell and applies its `goto`.
+# It is published at /egen-config.json, rendered at EVERY
 # start from /tmp/egen-config.json.template, and only when the deployment is meant to be embedded:
 #   - PENPOT_FRAME_ANCESTORS is set (same opt-in as the framing headers above), and
 #   - PENPOT_PUBLIC_URI, the URL the browser reaches Penpot at, is a bare origin: https://host[:port],
@@ -211,6 +212,38 @@ if [ -n "${PENPOT_FRAME_ANCESTORS:-}" ]; then
     fi
 fi
 unset _egen_file _egen_url
+
+# EGEN: SDK client for shared navigation. Penpot's compiled frontend is left untouched: js/config.js (generated
+# at start, loaded by index.html before the app) gets ONE idempotent line that loads /js/egen-embed.js, and only
+# inside an iframe. Needs the embedding opt-in, the bundle baked in the image, and at least one EXACT Shell origin
+# (postMessage cannot target a wildcard origin, so "*.host" entries are not usable by the client).
+# /egen-host-origins.json lists those origins; everything is removed again when the opt-in is off.
+_egen_www="${EGEN_WWW_DIR:-/var/www/app}"
+_egen_js="${_egen_www}/js/config.js"
+_egen_hosts=/etc/nginx/egen-host-origins.json
+rm -f "${_egen_hosts}"
+if [ -f "${_egen_js}" ]; then
+    # rewritten in place (like update_flags): the document root need not be writable, only the file
+    _egen_clean="$(sed '/\/\* egen-embed \*\//d' "${_egen_js}")"
+    printf '%s\n' "${_egen_clean}" > "${_egen_js}"
+fi
+if [ -n "${PENPOT_FRAME_ANCESTORS:-}" ] && [ -f "${_egen_www}/js/egen-embed.js" ] && [ -f "${_egen_js}" ]; then
+    _egen_list=""
+    read -ra _egen_origins <<< "${PENPOT_FRAME_ANCESTORS}"
+    for _egen_origin in "${_egen_origins[@]}"; do
+        case "${_egen_origin}" in *'*'*) continue ;; esac
+        case " ${_egen_list} " in *" \"${_egen_origin}\" "*) continue ;; esac
+        _egen_list="${_egen_list:+${_egen_list}, }\"${_egen_origin}\""
+    done
+    if [ -n "${_egen_list}" ]; then
+        printf '{ "hostOrigins": [%s] }\n' "${_egen_list}" > "${_egen_hosts}"
+        _egen_v="$(sha256sum "${_egen_www}/js/egen-embed.js" | cut -c1-12)"
+        printf ';(function(){try{if(window.self!==window.top){var s=document.createElement("script");s.type="module";s.src="/js/egen-embed.js?v=%s";document.head.appendChild(s)}}catch(e){}})(); /* egen-embed */\n' "${_egen_v}" >> "${_egen_js}"
+    else
+        echo "penpot: WARNING: shared navigation disabled: PENPOT_FRAME_ANCESTORS has no exact origin (wildcards cannot be used by the SDK client)" >&2
+    fi
+fi
+unset _egen_www _egen_js _egen_clean _egen_hosts _egen_list _egen_origins _egen_origin _egen_v
 
 # Remember whether the policy comes from the deployment before the default
 # is applied, so the warning below only fires for the default one.

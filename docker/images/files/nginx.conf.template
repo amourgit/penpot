@@ -203,6 +203,15 @@ http {
                 add_header Access-Control-Allow-Origin "*" always;
             }
 
+            # EGEN: exact Shell origins the SDK client may talk to (= PENPOT_FRAME_ANCESTORS without wildcards),
+            # generated at start. Missing file = 404 (client stays disconnected); never cached.
+            location = /egen-host-origins.json {
+                alias /etc/nginx/egen-host-origins.json;
+                default_type application/json;
+                include /etc/nginx/nginx-security-headers.conf;
+                add_header Cache-Control "no-store" always;
+            }
+
             location ~* \.(js|css|jpg|png|svg|gif|ttf|woff|woff2|wasm|map)$ {
                 include /etc/nginx/nginx-security-headers.conf;
                 add_header Cache-Control "public, max-age=604800" always; # 7 days

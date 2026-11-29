@@ -3,6 +3,7 @@
 # Image frontend EGEN — couche de déploiement uniquement.
 #
 #   FROM penpotapp/frontend:<PENPOT_VERSION>  (image officielle, bundle compilé inclus)
+#   + le client SDK EGEN (images/files/egen-embed, bundle esbuild) cuit dans js/egen-embed.js
 #   + les deux fichiers nginx du fork cuits dans l'image :
 #       docker/images/files/nginx-entrypoint.sh
 #       docker/images/files/nginx-security-headers.conf.template
@@ -22,11 +23,21 @@
 #   docker compose up -d
 
 ARG PENPOT_VERSION=2.19.3
+
+# --- Client SDK EGEN (navigation partagée) : bundle esbuild de images/files/egen-embed -------------------------
+FROM node:22-bookworm-slim AS egen-embed
+WORKDIR /build
+COPY images/files/egen-embed/package.json images/files/egen-embed/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY images/files/egen-embed/src ./src
+RUN npm run build
+
 FROM penpotapp/frontend:${PENPOT_VERSION}
 
 USER root
 COPY images/files/nginx-entrypoint.sh /entrypoint.sh
 COPY images/files/nginx-security-headers.conf.template /tmp/nginx-security-headers.conf.template
 COPY images/files/egen-config.json.template /tmp/egen-config.json.template
+COPY --from=egen-embed /build/dist/egen-embed.js /var/www/app/js/egen-embed.js
 
 USER penpot:penpot

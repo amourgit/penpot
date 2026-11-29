@@ -122,7 +122,22 @@ origine nue : `https://hote[:port]`, ou `http://localhost[:port]` pour un essai 
 http, `EGEN_EXTERNAL_ALLOW_HTTP=true`). `url` = `PENPOT_PUBLIC_URI` : c'est l'adresse chargée dans l'iframe.
 Sinon rien n'est publié (404) et un avertissement est écrit dans les logs du conteneur.
 
-Contenu fixe : route `penpot`, titre « Penpot », rail gauche, groupe « Conception », icône `PenTool`, navigation
-`none`, **aucune capacité** (Penpot n'embarque pas de client EGEN : le Core se contente de l'afficher dans l'iframe, sans navigation partagée ni canal avec le Shell), droits
-d'iframe : téléchargements, modales, popups hors bac à sable, presse-papiers, plein écran. Le Core fige le
-SHA-256 de ce fichier : toute modification du modèle impose `yarn external:sync` côté Core.
+Contenu fixe : nom `penpot`, route `penpot`, titre « Penpot », rail gauche, groupe « Conception », icône `PenTool`,
+navigation `hash` (Penpot route avec `#/…`), capacité `navigation` seule, droits d'iframe : téléchargements, modales,
+verrouillage du pointeur, popups hors bac à sable, presse-papiers, plein écran. Le Core fige le SHA-256 de ce fichier :
+toute modification du modèle impose `yarn external:sync` côté Core.
+
+### Navigation partagée (client SDK)
+
+Le frontend ClojureScript n'est **pas modifié**. Le client SDK (`docker/images/files/egen-embed/`, bundle esbuild
+construit dans l'image par `Dockerfile.frontend`) est chargé par `js/config.js` **uniquement dans une iframe** :
+il annonce au Core la page courante (le hash de Penpot, ex. `#/dashboard/projects?team-id=…`) et applique les
+changements de page demandés par le Core (retour/avance, actualisation, lien partagé). Le démarrage du conteneur :
+
+- publie `/egen-host-origins.json` = les origines **exactes** de `PENPOT_FRAME_ANCESTORS` (les entrées avec joker,
+  `https://*.exemple.org`, sont ignorées : `postMessage` exige une origine exacte) ;
+- ajoute à `js/config.js` **une** ligne de chargement (idempotente, retirée si l'opt-in est retiré) ;
+- ne fait rien sans `PENPOT_FRAME_ANCESTORS` : comportement upstream exact.
+
+Tests : `docker/images/files/tests/test-egen-embed.sh` (entrypoint et bloc nginx, 21 contrôles) et `npm test` dans
+`docker/images/files/egen-embed/` (client, 20 tests).

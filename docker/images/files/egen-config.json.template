@@ -7,7 +7,8 @@
   "route": "penpot",
   "technology": "other",
   "navigation": {
-    "mode": "hash"
+    "mode": "history",
+    "basePath": "/"
   },
   "placement": {
     "rail": "left",

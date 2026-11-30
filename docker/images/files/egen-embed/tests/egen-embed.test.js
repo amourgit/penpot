@@ -1,4 +1,4 @@
-import { bindNavigation } from "@egen-civitas/esm-embed-client"
+import { bindNavigation, createHistoryAdapter } from "@egen-civitas/esm-embed-client"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { fakeWindow } from "./fake-window.js"
 
@@ -21,8 +21,8 @@ function fakeClient({ connected = true, granted = true } = {}) {
         goto = cb
         return () => undefined
       }),
-      // Le vrai `navigation.bind` du SDK sur un hôte factice : on teste l'adaptateur de Penpot ET la logique du SDK.
-      bind: (adapter) => bindNavigation(client, adapter),
+      // Le vrai `bindHistory` du SDK sur un hôte factice : on teste ce que Penpot en fait ET la logique du SDK.
+      bindHistory: (options) => bindNavigation(client, createHistoryAdapter(options)),
     },
     goto: (path) => goto({ path, seq: 1 }),
   }

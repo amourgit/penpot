@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@egen-civitas/esm-embed-client": "^0.5.0"
+    "@egen-civitas/esm-embed-client": "^0.6.0"
   },
   "devDependencies": {
     "@egen-civitas/esm-embed-protocol": "^0.6.0",

@@ -1,5 +1,4 @@
 import { connectToEgen } from "@egen-civitas/esm-embed-client"
-import { createPenpotAdapter } from "./adapter.js"
 
 /** Nom de module EGEN (= `name` de /egen-config.json). */
 export const EGEN_MODULE_NAME = "penpot"
@@ -43,7 +42,9 @@ export async function start({ win = window, connect = connectToEgen, fetchFn = f
     return noop
   }
 
-  const stopNavigation = await egen.navigation.bind(createPenpotAdapter(win))
+  // Le routeur de Penpot range la page dans la query-string (`/?screen=workspace&file-id=…`, toujours à la racine) et écrit
+  // l'URL par pushState/replaceState, silencieux : le SDK observe l'historique (voir `bindHistory`), rien à adapter ici.
+  const stopNavigation = await egen.navigation.bindHistory({ window: win })
   return () => {
     stopNavigation()
     egen.close()

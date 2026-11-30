@@ -123,7 +123,7 @@ http, `EGEN_EXTERNAL_ALLOW_HTTP=true`). `url` = `PENPOT_PUBLIC_URI` : c'est l'ad
 Sinon rien n'est publié (404) et un avertissement est écrit dans les logs du conteneur.
 
 Contenu fixe : nom `penpot`, route `penpot`, titre « Penpot », rail gauche, groupe « Conception », icône `PenTool`,
-navigation `hash` (Penpot route avec `#/…`), capacité `navigation` seule, droits d'iframe : téléchargements, modales,
+navigation `history` (le routeur de Penpot range la page dans la query-string, `/?screen=workspace&file-id=…`, écrite par `pushState`/`replaceState`), capacité `navigation` seule, droits d'iframe : téléchargements, modales,
 verrouillage du pointeur, popups hors bac à sable, presse-papiers, plein écran. Le Core fige le SHA-256 de ce fichier :
 toute modification du modèle impose `yarn external:sync` côté Core.
 
@@ -131,8 +131,14 @@ toute modification du modèle impose `yarn external:sync` côté Core.
 
 Le frontend ClojureScript n'est **pas modifié**. Le client SDK (`docker/images/files/egen-embed/`, bundle esbuild
 construit dans l'image par `Dockerfile.frontend`) est chargé par `js/config.js` **uniquement dans une iframe** :
-il synchronise la navigation **dans les deux sens par le SDK** (`egen.navigation.bind`, une seule implémentation) : il annonce au Core la page courante (le hash de Penpot, ex. `#/dashboard/projects?team-id=…`) et applique les
-changements de page demandés par le Core (retour/avance, actualisation, lien partagé). Le démarrage du conteneur :
+il synchronise la navigation **dans les deux sens par le SDK** (`egen.navigation.bind`, une seule implémentation) : il annonce au Core la page courante (chemin + query-string de Penpot, ex. `/?screen=workspace&team-id=…&file-id=…`) et
+applique les changements de page demandés par le Core (retour/avance, actualisation, lien partagé).
+
+Le routeur de Penpot écrit l'URL par `history.pushState`/`replaceState`, qui ne déclenchent **aucun** événement : le client
+observe ces deux méthodes (et `popstate`), et, pour ouvrir une page à la demande du Core, remplace l'entrée courante puis
+déclenche `popstate`, que Penpot relit. Si la navigation ne se synchronise pas, ouvrir la console du navigateur **dans
+l'iframe** : le client y explique pourquoi il est inactif (préfixe `[egen]` : aucune origine du Shell publiée, Shell muet,
+capacité non accordée). Le démarrage du conteneur :
 
 - publie `/egen-host-origins.json` = les origines **exactes** de `PENPOT_FRAME_ANCESTORS` (les entrées avec joker,
   `https://*.exemple.org`, sont ignorées : `postMessage` exige une origine exacte) ;
@@ -140,4 +146,4 @@ changements de page demandés par le Core (retour/avance, actualisation, lien pa
 - ne fait rien sans `PENPOT_FRAME_ANCESTORS` : comportement upstream exact.
 
 Tests : `docker/images/files/tests/test-egen-embed.sh` (entrypoint et bloc nginx, 21 contrôles) et `npm test` dans
-`docker/images/files/egen-embed/` (client, 11 tests).
+`docker/images/files/egen-embed/` (client et adaptateur d'historique, 17 tests).

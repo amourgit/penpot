@@ -189,7 +189,7 @@ fi
 
 # EGEN: integration declaration for the EGEN Core (docs/integration-apps/17 §7 of the Core).
 #
-# The declaration asks for the `navigation` capability only (shared navigation, hash mode): the SDK client
+# The declaration asks for the `navigation` capability only (shared navigation, history mode: Penpot's router keeps the page in the query string): the SDK client
 # (egen-embed/, loaded by js/config.js, see below) reports Penpot's route to the Shell and applies its `goto`.
 # It is published at /egen-config.json, rendered at EVERY
 # start from /tmp/egen-config.json.template, and only when the deployment is meant to be embedded:

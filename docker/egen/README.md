@@ -139,9 +139,17 @@ seul `screen` et ses paramètres changent d'une page à l'autre). Il écrit l'UR
 déclenchent **aucun** événement : le client utilise `egen.navigation.bindHistory()` du SDK, qui observe ces deux méthodes (et
 `popstate`) sans changer le comportement de Penpot et traite le chemin **et** la query-string comme la page. Pour ouvrir une page à
 la demande du Core, il remplace l'entrée courante puis déclenche `popstate`, que Penpot relit. Aucun code d'adaptation propre à
-Penpot : si un paramètre ne devait pas compter comme une navigation (zoom, panneau…), `ignoreParams` l'écarte. Si la navigation
-ne se synchronise pas, ouvrir la console du navigateur **dans l'iframe** : le client y explique pourquoi il est inactif (préfixe
-`[egen]` : aucune origine du Shell publiée, Shell muet, capacité non accordée). Le démarrage du conteneur :
+Penpot : si un paramètre ne devait pas compter comme une navigation (zoom, panneau…), `ignoreParams` l'écarte. **Si la navigation ne se synchronise pas**, ouvrir la console du navigateur : les deux côtés expliquent l'échec (préfixe `[egen]` / `[egen-embed]`).
+
+| Où | Message | Cause et correction |
+|---|---|---|
+| console de l'iframe | `aucune origine du Shell publiée` | `PENPOT_FRAME_ANCESTORS` sans origine exacte (les jokers sont ignorés) |
+| console de l'iframe | `aucune réponse du Shell en 5000 ms` | le Shell ne répond pas : voir les quatre vérifications listées dans le message (nom du module, origine du Shell, URL déclarée, hôte SDK v2) |
+| console du **Core** | `l'app s'annonce « X » mais le Core attend « Y »` | la déclaration verrouillée côté Core est périmée (le nom publié par l'image a changé) : relancer `yarn external:sync` dans le Core |
+| console du **Core** | `l'iframe parle depuis A alors que le Core attend B` | Penpot est ouvert depuis une autre URL que celle déclarée (`localhost` ≠ `127.0.0.1`…) : corriger l'`url` de l'entrée embed |
+| console de l'iframe | `la capacité « navigation » n'est pas accordée` | droits approuvés du Core (`grants`) |
+
+Le nom du module est celui de `egen-config.json` (`penpot`), vérifié par un test : le client et la déclaration ne peuvent pas diverger. Après toute reconstruction de l'image qui change la déclaration, relancer `yarn external:sync` dans le Core : son verrou fige le SHA-256 de la déclaration. Le démarrage du conteneur :
 
 - publie `/egen-host-origins.json` = les origines **exactes** de `PENPOT_FRAME_ANCESTORS` (les entrées avec joker,
   `https://*.exemple.org`, sont ignorées : `postMessage` exige une origine exacte) ;
@@ -149,4 +157,4 @@ ne se synchronise pas, ouvrir la console du navigateur **dans l'iframe** : le cl
 - ne fait rien sans `PENPOT_FRAME_ANCESTORS` : comportement upstream exact.
 
 Tests : `docker/images/files/tests/test-egen-embed.sh` (entrypoint et bloc nginx, 21 contrôles) et `npm test` dans
-`docker/images/files/egen-embed/` (client, 9 tests ; la logique d'historique est testée dans le SDK).
+`docker/images/files/egen-embed/` (client, 10 tests ; la logique d'historique et les diagnostics sont testés dans le SDK).

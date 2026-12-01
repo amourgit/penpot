@@ -1,4 +1,5 @@
 import { bindNavigation, createHistoryAdapter } from "@egen-civitas/esm-embed-client"
+import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { fakeWindow } from "./fake-window.js"
 
@@ -34,7 +35,9 @@ const SHELL = ["https://egen.exemple.org"]
 const quiet = () => ({ warn: vi.fn() })
 
 describe("client Penpot : navigation partagée (routeur à query-string)", () => {
-  it("nom de module = name de la déclaration publiée", () => {
+  it("nom de module = name de la déclaration que l'image publie (egen-config.json) : une seule vérité, jamais deux noms", () => {
+    const template = JSON.parse(readFileSync(new URL("../../egen-config.json.template", import.meta.url), "utf8"))
+    expect(embed.EGEN_MODULE_NAME).toBe(template.name)
     expect(embed.EGEN_MODULE_NAME).toBe("penpot")
   })
 
@@ -57,17 +60,26 @@ describe("client Penpot : navigation partagée (routeur à query-string)", () =>
     expect(log.warn.mock.calls[0][0]).toMatch(/\[egen\].*aucune origine du Shell/)
   })
 
-  it("Shell muet ou capacité refusée : client fermé, cause journalisée, aucun patch de l'historique", async () => {
-    for (const [opts, cause] of [[{ connected: false }, /n'a pas répondu/], [{ granted: false }, /capacité « navigation »/]]) {
-      const win = fakeWindow()
-      const push = win.history.pushState
-      const client = fakeClient(opts)
-      const log = quiet()
-      await embed.start({ win, connect: async () => client, fetchFn: origins(SHELL), log })
-      expect(client.close).toHaveBeenCalled()
-      expect(log.warn.mock.calls[0][0]).toMatch(cause)
-      expect(win.history.pushState).toBe(push)
-    }
+  it("Shell muet : client fermé, aucun patch de l'historique, pas de doublon avec le diagnostic du SDK", async () => {
+    const win = fakeWindow()
+    const push = win.history.pushState
+    const client = fakeClient({ connected: false })
+    const log = quiet()
+    await embed.start({ win, connect: async () => client, fetchFn: origins(SHELL), log })
+    expect(client.close).toHaveBeenCalled()
+    expect(log.warn).not.toHaveBeenCalled() // le SDK explique le délai dépassé (nom du module, origines, URL déclarée)
+    expect(win.history.pushState).toBe(push)
+  })
+
+  it("capacité refusée : client fermé, cause journalisée, aucun patch de l'historique", async () => {
+    const win = fakeWindow()
+    const push = win.history.pushState
+    const client = fakeClient({ granted: false })
+    const log = quiet()
+    await embed.start({ win, connect: async () => client, fetchFn: origins(SHELL), log })
+    expect(client.close).toHaveBeenCalled()
+    expect(log.warn.mock.calls[0][0]).toMatch(/capacité « navigation »/)
+    expect(win.history.pushState).toBe(push)
   })
 
   it("se connecte avec le nom déclaré et la seule capacité navigation", async () => {

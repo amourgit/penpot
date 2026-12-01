@@ -32,8 +32,7 @@ export async function start({ win = window, connect = connectToEgen, fetchFn = f
 
   const egen = await connect({ moduleName: EGEN_MODULE_NAME, hostOrigins, capabilities: ["navigation"] })
   if (!egen.connected) {
-    log.warn(`[egen] navigation partagée inactive : le Shell n'a pas répondu (origines autorisées : ${hostOrigins.join(", ")})`)
-    egen.close()
+    egen.close() // le SDK a déjà expliqué pourquoi le Shell n'a pas répondu (nom du module, origines, URL déclarée…)
     return noop
   }
   if (!egen.has("navigation")) {

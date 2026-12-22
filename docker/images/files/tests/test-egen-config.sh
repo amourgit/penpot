@@ -75,7 +75,7 @@ done
 echo "4. contenu de la déclaration"
 run_entrypoint PENPOT_FRAME_ANCESTORS="https://core.example.org" PENPOT_PUBLIC_URI="https://design.example.org"
 if command -v node >/dev/null; then
-    [ "$(field manifestVersion)" = "1" ] && ok "manifestVersion 1" || ko "manifestVersion"
+    [ "$(field manifestVersion)" = "2" ] && ok "manifestVersion 2" || ko "manifestVersion"
     [ "$(field name)" = "penpot" ] && ok "name (= EGEN_MODULE_NAME du client SDK)" || ko "name"
     [ "$(field route)" = "penpot" ] && ok "route penpot" || ko "route"
     [ "$(field technology)" = "other" ] && ok "technology other" || ko "technology"

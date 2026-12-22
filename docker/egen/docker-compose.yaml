@@ -35,6 +35,8 @@ x-database: &penpot-database
 
 networks:
   penpot:
+  gateway-network:
+    external: true
 
 volumes:
   penpot_postgres_v15:
@@ -64,8 +66,19 @@ services:
       - penpot-exporter
     networks:
       - penpot
+      - gateway-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.penpot-frontend.rule=Host(`design.egen.com`)"
+      - "traefik.http.routers.penpot-frontend.entrypoints=web"
+      - "traefik.http.services.penpot-frontend.loadbalancer.server.port=8080"
     environment:
       << : [*penpot-flags, *penpot-http-body-size, *penpot-public-uri]
+      # Même extension conditionnelle que le backend : le frontend écrit ses
+      # flags dans js/config.js au démarrage (nginx-entrypoint) — sans ces
+      # flags, le bouton OIDC n'apparaît pas.
+      PENPOT_FLAGS: ${PENPOT_FLAGS:-disable-email-verification enable-smtp enable-prepl-server disable-secure-session-cookies enable-mcp} ${EGEN_OIDC_ENABLE:+enable-login-with-oidc enable-oidc-registration}
+      PENPOT_OIDC_NAME: ${EGEN_OIDC_BUTTON_TEXT:-EGEN}
       PENPOT_ADMIN_CONSOLE_URI: http://penpot-admin-console:3000
       PENPOT_FRAME_ANCESTORS: ${PENPOT_FRAME_ANCESTORS:?PENPOT_FRAME_ANCESTORS est obligatoire (origine(s) du Core, ex. https://core.exemple.org)}
       PENPOT_CSP_MODE: ${PENPOT_CSP_MODE:-report-only}
@@ -84,6 +97,23 @@ services:
       - penpot
     environment:
       << : [*penpot-flags, *penpot-public-uri, *penpot-http-body-size, *penpot-secret-key, *penpot-database]
+      # EGEN identity : OpenID Connect relying party contre Keycloak. Les
+      # endpoints sont dérivés de EGEN_OIDC_KEYCLOAK_URL + EGEN_OIDC_REALM pour
+      # que déplacer Keycloak ne demande qu'une édition du .env. Les flags OIDC
+      # (enable-login-with-oidc, enable-oidc-registration) ne sont ajoutés que
+      # si EGEN_OIDC_ENABLE est renseigné.
+      PENPOT_FLAGS: ${PENPOT_FLAGS:-disable-email-verification enable-smtp enable-prepl-server disable-secure-session-cookies enable-mcp} ${EGEN_OIDC_ENABLE:+enable-login-with-oidc enable-oidc-registration}
+      PENPOT_OIDC_BASE_URI: ${EGEN_OIDC_KEYCLOAK_URL:-http://auth.egen.com/authentification}/realms/${EGEN_OIDC_REALM:-egen}
+      PENPOT_OIDC_CLIENT_ID: ${EGEN_OIDC_PENPOT_CLIENT_ID:-penpot}
+      PENPOT_OIDC_CLIENT_SECRET: ${EGEN_OIDC_PENPOT_CLIENT_SECRET:-}
+      PENPOT_OIDC_AUTH_URI: ${EGEN_OIDC_KEYCLOAK_URL:-http://auth.egen.com/authentification}/realms/${EGEN_OIDC_REALM:-egen}/protocol/openid-connect/auth
+      PENPOT_OIDC_TOKEN_URI: ${EGEN_OIDC_KEYCLOAK_URL:-http://auth.egen.com/authentification}/realms/${EGEN_OIDC_REALM:-egen}/protocol/openid-connect/token
+      PENPOT_OIDC_USER_URI: ${EGEN_OIDC_KEYCLOAK_URL:-http://auth.egen.com/authentification}/realms/${EGEN_OIDC_REALM:-egen}/protocol/openid-connect/userinfo
+      PENPOT_OIDC_JWKS_URI: ${EGEN_OIDC_KEYCLOAK_URL:-http://auth.egen.com/authentification}/realms/${EGEN_OIDC_REALM:-egen}/protocol/openid-connect/certs
+      PENPOT_OIDC_NAME: ${EGEN_OIDC_BUTTON_TEXT:-EGEN}
+      # Hôtes que le backend peut joindre pour l'IdP (SSRF), séparés par des
+      # ESPACES. Doit couvrir ce que EGEN_OIDC_KEYCLOAK_URL résout.
+      PENPOT_SSRF_ALLOWED_HOSTS: ${PENPOT_OIDC_ALLOWED_HOSTS:-auth.egen.com 192.168.1.77}
       PENPOT_ADMIN_CONSOLE_URI: http://penpot-admin-console:3000
       PENPOT_REDIS_URI: redis://penpot-valkey/0
       PENPOT_OBJECTS_STORAGE_BACKEND: fs

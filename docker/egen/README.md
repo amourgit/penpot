@@ -55,6 +55,52 @@ Attendu : **pas** de `X-Frame-Options`, et un `Content-Security-Policy: frame-an
 Si `X-Frame-Options: SAMEORIGIN` apparaît encore, les fichiers montés ne sont pas pris en compte (chemins, ou image
 d'une autre version).
 
+## Connexion SSO (Keycloak / OpenID Connect)
+
+Penpot délègue la connexion à Keycloak (realm `egen`, fédération OpenLDAP), comme Mattermost et le Core.
+Le fournisseur OIDC est **natif** : pas de code à écrire, uniquement des variables `.env`.
+
+### Côté Keycloak (une fois)
+
+Créer un client dans le realm `egen` :
+
+- `clientId` : `penpot` (client **confidentiel**, secret généré par Keycloak)
+- `Standard flow` : activé ; `Direct access grants` : désactivé
+- `Valid redirect URIs` : `https://design.exemple.org/api/auth/oidc/callback`
+  (pour l'essai local : `http://design.egen.com/api/auth/oidc/callback`)
+- `Valid post logout redirect URIs` : `https://design.exemple.org/*`
+
+### Côté `.env`
+
+```bash
+EGEN_OIDC_ENABLE=true
+EGEN_OIDC_KEYCLOAK_URL=http://auth.egen.com/authentification   # sans le realm
+EGEN_OIDC_REALM=egen
+EGEN_OIDC_PENPOT_CLIENT_ID=penpot
+EGEN_OIDC_PENPOT_CLIENT_SECRET=<secret du client Keycloak>
+EGEN_OIDC_BUTTON_TEXT=EGEN
+PENPOT_OIDC_ALLOWED_HOSTS=auth.egen.com 192.168.1.77           # hôtes joignables par le backend (SSRF), séparés par des ESPACES
+```
+
+Les endpoints OIDC (`/auth`, `/token`, `/userinfo`, `/certs`) sont **dérivés** de
+`EGEN_OIDC_KEYCLOAK_URL` + `EGEN_OIDC_REALM` : déplacer Keycloak ne demande qu'une édition du `.env`.
+
+Effets : le bouton « EGEN » apparaît sur l'écran de login, `enable-login-with-oidc` et
+`enable-oidc-registration` (enregistrement à la volée) sont ajoutés à `PENPOT_FLAGS`.
+Laisser `EGEN_OIDC_ENABLE` vide pour revenir à l'écran de login classique.
+
+```bash
+docker compose up -d penpot-backend   # suffit : seul le backend parle à Keycloak
+```
+
+Vérification sans navigateur :
+
+```bash
+curl -s -X POST http://design.egen.com/api/auth/oidc \
+  -H 'Content-Type: application/json' -d '{"provider":"oidc"}'
+# → {"redirect-uri": "http://auth.egen.com/.../auth?client_id=penpot&..."}
+```
+
 ## Diagnostic : l'iframe est vide, ou « localhost n'autorise pas la connexion »
 
 Ce message du navigateur est celui d'une iframe **refusée par Penpot**. Un script interroge Penpot comme le fait le

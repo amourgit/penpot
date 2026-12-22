@@ -88,6 +88,12 @@ http {
 
     include /etc/nginx/overrides/http.d/*.conf;
 
+    # SSO silencieux sans session : page de connexion de l'app, jamais une page d'erreur.
+    map "$uri?$arg_error" $egen_silent_miss {
+        default 0;
+        "~^/api/auth/oidc/callback\?(login|interaction|consent|account_selection)_required$" 1;
+    }
+
     server {
         listen 8080 default_server reuseport backlog=16384;
         ${PENPOT_IPV6_LISTEN_DIRECTIVE}
@@ -126,6 +132,8 @@ http {
             add_header cache-control "$redirect_cache_control";
             add_header content-type "$real_mtype";
         }
+
+        if ($egen_silent_miss) { return 302 /#/auth/login; }
 
         location /assets {
             proxy_set_header Host $proxy_host;
@@ -195,6 +203,11 @@ http {
             # EGEN: declaration for the Core, generated at start by nginx-entrypoint.sh
             # (only when PENPOT_FRAME_ANCESTORS and PENPOT_PUBLIC_URI are set). Missing file = 404,
             # never the SPA fallback below; never cached, since the Core pins its SHA-256.
+            location = /egen-logout.html {
+                add_header Cache-Control "no-store" always;
+                add_header Content-Security-Policy "frame-ancestors http://auth.egen.com" always;
+            }
+
             location = /egen-config.json {
                 alias /etc/nginx/egen-config.json;
                 default_type application/json;

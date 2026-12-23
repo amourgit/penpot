@@ -133,7 +133,7 @@ http {
             add_header content-type "$real_mtype";
         }
 
-        if ($egen_silent_miss) { return 302 /#/auth/login; }
+        if ($egen_silent_miss) { return 302 /?screen=auth-login; }
 
         location /assets {
             proxy_set_header Host $proxy_host;

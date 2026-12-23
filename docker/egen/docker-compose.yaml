@@ -73,6 +73,9 @@ services:
       - "traefik.http.routers.penpot-frontend.entrypoints=web"
       - "traefik.http.services.penpot-frontend.loadbalancer.server.port=8080"
     environment:
+      EGEN_CORE_REDIRECT: ${EGEN_CORE_REDIRECT:-false}
+      EGEN_CORE_URL: ${EGEN_CORE_URL:-}
+      EGEN_CORE_EXCLUDE: ${EGEN_CORE_EXCLUDE:-}
       << : [*penpot-flags, *penpot-http-body-size, *penpot-public-uri]
       # Même extension conditionnelle que le backend : le frontend écrit ses
       # flags dans js/config.js au démarrage (nginx-entrypoint) — sans ces

@@ -245,7 +245,16 @@ if [ -n "${PENPOT_FRAME_ANCESTORS:-}" ] && [ -f "${_egen_www}/js/egen-embed.js" 
         echo "penpot: WARNING: shared navigation disabled: PENPOT_FRAME_ANCESTORS has no exact origin (wildcards cannot be used by the SDK client)" >&2
     fi
 fi
-unset _egen_www _egen_js _egen_clean _egen_hosts _egen_list _egen_origins _egen_origin _egen_v
+
+# EGEN : ouverture dans le Core (EGEN_CORE_REDIRECT), une ligne idempotente en tête de l'application.
+_egen_guard="${EGEN_GUARD_BIN:-/usr/local/bin/egen-guard.sh}"
+if [ -f "${_egen_js}" ] && [ -f "${_egen_guard}" ]; then
+    _egen_clean="$(sed '/\/\* egen-guard \*\//d' "${_egen_js}")"
+    printf '%s\n' "${_egen_clean}" > "${_egen_js}"
+    EGEN_PUBLIC_URL="${PENPOT_PUBLIC_URI:-}" EGEN_CORE_ROUTE="${EGEN_CORE_ROUTE:-penpot}" \
+        EGEN_GUARD_DEFAULT_EXCLUDE="/render.html /rasterizer.html /api/ share-id=" sh "${_egen_guard}" >> "${_egen_js}"
+fi
+unset _egen_guard _egen_www _egen_js _egen_clean _egen_hosts _egen_list _egen_origins _egen_origin _egen_v
 
 # Remember whether the policy comes from the deployment before the default
 # is applied, so the warning below only fires for the default one.
